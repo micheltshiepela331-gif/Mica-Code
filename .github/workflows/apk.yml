@@ -24,6 +24,8 @@ jobs:
           java-version: 17
 
       - name: Integrer le moteur CodeMirror (hors ligne)
+        env:
+          NUM: ${{ github.run_number }}
         run: |
           mkdir -p www
           python3 - <<'PY'
@@ -38,6 +40,9 @@ jobs:
           s, n1 = re.subn(r'<script src="(https://cdn\.jsdelivr\.net/combine/[^"]+)"></script>', js, s)
           s, n2 = re.subn(r'<link rel="stylesheet" href="(https://cdn\.jsdelivr\.net/combine/[^"]+)">', css, s)
           assert n1 == 1 and n2 == 1, 'Moteur introuvable dans index.html'
+          import os
+          s, n3 = re.subn(r'var APPV="0";', 'var APPV="' + os.environ['NUM'] + '";', s)
+          print('Numero de version :', os.environ['NUM'], '(' + str(n3) + ')')
           open('www/index.html', 'w', encoding='utf-8').write(s)
           print('Moteur integre :', len(s), 'caracteres')
           PY
@@ -58,6 +63,8 @@ jobs:
           JSON
           npx cap add android
           npx cap sync android
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
 
       - name: Construire l APK
         run: |
